@@ -274,6 +274,14 @@ ExecStart=/usr/local/sbin/enable-apt-sources
 WantedBy=multi-user.target
 EOF
 systemctl enable enable-apt-sources.service
+echo "--> Provisioning users and system credentials..."
+
+echo "root:$ROOT_PASS" | chpasswd
+chsh -s /bin/bash root
+
+useradd -m -s /bin/bash -G sudo,plugdev,netdev,audio,video,input "$NEW_USER"
+echo "$NEW_USER:$NEW_USER_PASS" | chpasswd
+
 echo "--> Configuring boot entries..."
 if [ "$BOOT_MODE" = "uefi" ]; then
     grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Ubuntu --recheck
@@ -282,13 +290,6 @@ else
 fi
 
 update-grub
-echo "--> Provisioning users and system credentials..."
-
-echo "root:$ROOT_PASS" | chpasswd
-chsh -s /bin/bash root
-
-useradd -m -s /bin/bash -G sudo,plugdev,netdev,audio,video,input "$NEW_USER"
-echo "$NEW_USER:$NEW_USER_PASS" | chpasswd
 
 CHROOT_EOF
 
@@ -433,6 +434,13 @@ if [ "$WITH_SNAP" = "false" ]; then
     apt-get purge -y snapd || true
     rm -rf /snap /var/snap /var/lib/snapd /var/cache/snapd /usr/lib/snapd
 fi
+echo "--> Provisioning users and system credentials..."
+echo "root:$ROOT_PASS" | chpasswd
+chsh -s /bin/bash root
+
+useradd -m -s /bin/bash -G sudo,plugdev,netdev,audio,video,input "$NEW_USER"
+echo "$NEW_USER:$NEW_USER_PASS" | chpasswd
+
 echo "--> Configuring boot entries..."
 if [ "$BOOT_MODE" = "uefi" ]; then
     grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Ubuntu --recheck
@@ -443,12 +451,6 @@ systemctl mask NetworkManager-wait-online --force 2>/dev/null
 rm -f /etc/apt/apt.conf.d/20apt-esm-hook.conf /etc/update-motd.d/88-esm-announce
 systemctl mask apt-news.service esm-cache.service --force 2>/dev/null
 update-grub
-echo "--> Provisioning users and system credentials..."
-echo "root:$ROOT_PASS" | chpasswd
-chsh -s /bin/bash root
-
-useradd -m -s /bin/bash -G sudo,plugdev,netdev,audio,video,input "$NEW_USER"
-echo "$NEW_USER:$NEW_USER_PASS" | chpasswd
 
 CHROOT_EOF
     for dir in /run /sys /proc /dev/pts /dev; do
